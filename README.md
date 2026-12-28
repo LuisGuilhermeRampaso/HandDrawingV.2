@@ -1,107 +1,59 @@
-<h1 align="center">
-  ✋ Air Canvas
-</h1>
+# Air Canvas
 
-<p align="center">
-  Desenhe no ar com as mãos — sem tocar em nada.
-</p>
+Draw in the air with your hands, using only a webcam. The app finds your hands in the video and turns the movement of your index finger into strokes on the screen.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white" />
-  <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-  <img src="https://img.shields.io/badge/MediaPipe-Hand%20Landmarker-FF6F00?style=flat-square&logo=google&logoColor=white" />
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" />
-  <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" />
-</p>
+**[Open the live demo](https://desenhe.vercel.app)** (it needs a camera)
 
----
+## How to use it
 
-## Sobre o projeto
-
-**Air Canvas** é uma aplicação de desenho controlada por gestos, onde a câmera do computador é usada como entrada. O MediaPipe detecta os landmarks da mão em tempo real e traduz os movimentos do indicador em traços suaves na tela — sem mouse, sem toque.
-
-O projeto suporta **duas mãos simultaneamente**, partículas visuais ao desenhar, efeito de brilho (glow) nos traços e um sistema de gesto para limpar a tela com uma palma.
-
----
-
-## Funcionalidades
-
-| Gesto / Controle | Ação |
+| Gesture or key | Action |
 |---|---|
-| Indicador levantado | Desenhar |
-| Indicador + médio levantados | Pausar traço (mover sem desenhar) |
-| Palmas juntas (clap) | Limpar tela |
-| `Ctrl + Z` | Desfazer último traço |
-| `Ctrl + S` | Salvar canvas como PNG |
+| Index finger up | Draw |
+| Index and middle fingers up | Move without drawing |
+| Hands together | Clear the canvas |
+| `Ctrl+Z` | Undo the last stroke |
+| `Ctrl+S` | Save the drawing as a PNG |
 
-- **8 cores** selecionáveis com preview em tempo real  
-- **Espessura** do pincel ajustável (2–30 px)  
-- **Escurecimento** da câmera (0–100%) para melhor contraste  
-- **Partículas** animadas com gravidade ao traçar  
-- **Zona segura** visual — indica onde os traços são registrados  
-- Export PNG com fundo preto e espelhamento corrigido  
+You can draw with both hands at the same time, choose from eight colors, change the brush size and darken the camera image.
 
----
+## Run it locally
 
-## Stack
-
-- **React 19** + **TypeScript 5.9**
-- **MediaPipe Tasks Vision** — detecção de 21 landmarks por mão, modo vídeo a 60 fps
-- **Tailwind CSS 4** — estilização utilitária
-- **Vite 8** — bundler e dev server
-- Canvas 2D API — renderização de traços com suavização por média móvel (Bézier incremental)
-
----
-
-## Como rodar
-
-**Pré-requisito:** Node.js 18+ e câmera disponível no navegador.
+Requires a webcam and Node.js 20.19+ or 22.12+.
 
 ```bash
-# Clonar o repositório
 git clone https://github.com/LuisGuilhermeRampaso/HandDrawingV.2.git
 cd HandDrawingV.2
-
-# Instalar dependências
 npm install
-
-# Iniciar em modo desenvolvimento
 npm run dev
 ```
 
-Abra `http://localhost:5173` e permita o acesso à câmera quando solicitado.
+Open `http://localhost:5173` and allow the camera. The first load needs internet, because the hand tracking model is downloaded from Google and its runtime from jsDelivr.
 
-> O modelo de hand landmark do MediaPipe é carregado remotamente na primeira execução (~10 MB). Após o carregamento, o rastreamento ocorre inteiramente no browser via WebAssembly + GPU.
+## Technical decisions
 
----
+- **The video stays on your device.** [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) finds 21 points per hand inside the browser, using WebAssembly and the GPU. The app has no server.
+- **Drawing does not go through React state.** Points, strokes and particles live in refs and go straight to a canvas, so React does not have to render for each new point. State is kept for the controls.
+- **Smooth lines.** Hand tracking shakes a little. A moving average of the last positions reduces it, and quadratic curves join the points.
+- **Undo replays the drawing.** Each stroke is saved as a list of points. Undo removes the last one and draws the others again.
+- **Clearing needs two real hands.** The gesture only counts when a left and a right hand are close together, with a pause before it can happen again. This avoids clearing the drawing by accident.
+- **The image fills the screen on any device.** The video is cropped to fit, so hand positions are converted to match what the user sees.
 
-## Build para produção
-
-```bash
-npm run build
-npm run preview
-```
-
----
-
-## Arquitetura
+## Project structure
 
 ```
 src/
-├── components/
-│   └── AirCanvas.tsx        # Componente principal — câmera, canvas, UI
-├── hooks/
-│   └── useHandTracker.ts    # Inicialização do MediaPipe e loop de detecção
-└── utils/
-    └── drawingLogic.ts      # Suavização de traços, Bézier, replay de histórico
+├── components/AirCanvas.tsx    Camera view, canvas, gestures and controls
+├── hooks/useHandTracker.ts     MediaPipe setup, camera and detection loop
+└── utils/drawingLogic.ts       Smoothing, curves and drawing gesture
 ```
 
-- **`useHandTracker`** — encapsula a inicialização do `HandLandmarker`, o acesso à câmera e o `requestAnimationFrame` loop de 60 fps.
-- **`drawingLogic`** — `MovingAverage` para suavizar a posição do indicador; `drawIncrementalSmoothStroke` para renderização incremental com curvas Bézier; `replayStroke` para redesenhar o histórico após undo.
-- **`AirCanvas`** — gerencia estado de múltiplas mãos, detecção de clap (distância entre pulsos), partículas, zona segura dinâmica e export de imagem.
+Built with React 19, TypeScript, Vite, Tailwind CSS and MediaPipe Tasks Vision.
 
----
+## Known limits
 
-## Licença
+- There are no automated tests yet.
+- Tracking depends on the light and on the camera quality.
+
+## License
 
 MIT © [Luis Guilherme Rampaso](https://github.com/LuisGuilhermeRampaso)
